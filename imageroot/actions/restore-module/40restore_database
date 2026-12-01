@@ -24,9 +24,9 @@ EOS
 podman run \
     --rm \
     --network=none \
-    --volume=./restore:/restore:Z \
-    --volume=./restore/zz_discourse_restore.sh:/docker-entrypoint-initdb.d/zz_discourse_restore.sh:Z \
-    --volume=postgres-data:/var/lib/postgresql:Z \
+    --volume=./restore:/restore:z \
+    --volume=./restore/zz_discourse_restore.sh:/docker-entrypoint-initdb.d/zz_discourse_restore.sh:z \
+    --volume=postgres-data:/var/lib/postgresql:z \
     --env-file=secrets/postgres.env \
     --env TZ=UTC \
     --replace --name=restore_db \

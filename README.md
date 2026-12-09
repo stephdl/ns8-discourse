@@ -1,147 +1,90 @@
 # ns8-discourse
 
 [Discourse](https://www.discourse.org/) community forum for [NethServer 8](https://github.com/NethServer/ns8-core).
+Members open topics, reply, follow categories and get notified by email. They log in with a
+Discourse account, or with the account of an OpenID Connect provider such as Keycloak.
 
-The module runs the official `discourse/discourse` image, with PostgreSQL (`discourse/postgres`, which ships the `hstore`, `pg_trgm` and `vector` extensions) and Redis in the same rootless pod.
-Traefik publishes it on a dedicated host name and always redirects HTTP to HTTPS.
-
-Features:
-
-- a local administrator account is created from NS8, no email is needed to activate it
-- login with Discourse local accounts, and optionally with an external OpenID Connect provider such as Keycloak
-- email notifications through the cluster smarthost, when it is configured
-- default forum language and sender address chosen at configuration time
-- backup, restore, clone and move
-
-The NS8 settings reach Discourse as `DISCOURSE_*` environment variables.
-Discourse locks those settings in its own admin page: change them from the NS8 Settings page.
-
-## Install
-
-Instantiate the module with:
-
-    add-module ghcr.io/stephdl/discourse:latest 1
-
-The output of the command will return the instance name.
-Output example:
-
-    {"module_id": "discourse1", "image_name": "discourse", "image_url": "ghcr.io/stephdl/discourse:latest"}
-
-## Configure
-
-Let's assume that the instance is named `discourse1`.
-
-Launch `configure-module` with these parameters:
-
-- `host`: fully qualified host name of the forum, like `forum.example.org`
-- `lets_encrypt`: request a Let's Encrypt certificate (true/false)
-- `admin_username`: username of the local administrator, 3 to 20 characters
-- `admin_email`: email of the local administrator
-- `admin_password`: password of the local administrator. Required at the first configuration, omit it to keep the current one. Discourse wants at least 15 characters for an administrator
-- `default_locale`: Discourse locale code, like `en`, `fr`, `it` or `pt_BR`
-- `notification_email`: sender address of the forum emails, empty means `noreply@<host>`
-- `oidc_enabled`: enable the login with an OpenID Connect provider (true/false)
-- `oidc_discovery_url`: the provider `.well-known/openid-configuration` address
-- `oidc_client_id`: the client ID registered in the provider
-- `oidc_client_secret`: the client secret. Required when OpenID Connect is enabled the first time, omit it to keep the current one
-
-Example:
-
-```
-api-cli run configure-module --agent module/discourse1 --data - <<EOF
-{
-  "host": "forum.example.org",
-  "lets_encrypt": true,
-  "admin_username": "admin",
-  "admin_email": "admin@example.org",
-  "admin_password": "Very-l0ng-Passw0rd!",
-  "default_locale": "en",
-  "notification_email": "",
-  "oidc_enabled": false
-}
-EOF
+```mermaid
+flowchart LR
+    B[Browser] -- "https://host/" --> T["Traefik :443<br/>HTTP redirected to HTTPS"]
+    subgraph NS8["NS8 node"]
+        T --> D
+        subgraph Pod["rootless pod discourse"]
+            D["discourse-app<br/>nginx, Rails"]
+            P[("postgresql-app")]
+            R[("redis-app<br/>cache, jobs")]
+            D --- P
+            D --- R
+        end
+        D --- V[("discourse-shared<br/>uploads")]
+        D -- "mail" --> S["cluster smarthost"]
+    end
+    D -. "optional login" .-> O["OpenID Connect<br/>provider"]
 ```
 
-The first start runs the database migrations and builds the assets: it takes one to two minutes.
-Then the configure step creates or updates the administrator account.
+The module runs the official `discourse/discourse` image, with PostgreSQL (`discourse/postgres`)
+and Redis in the same rootless pod. Traefik publishes it on its own host name.
 
-Retrieve the configuration with:
+NS8 creates a local administrator account, with no email needed to activate it. The forum
+language, the sender address, the mail server and the OpenID Connect login are set from the NS8
+Settings page. Discourse locks those settings in its own admin page.
 
-    api-cli run get-configuration --agent module/discourse1
+## Documentation
 
-## OpenID Connect
+- [Admin guide](docs/admin-guide.md): for the NS8 administrator. Install, settings, OpenID
+  Connect, email, sign up, backup and restore, upgrade, troubleshooting.
+- [User guide](docs/user-guide.md): for the forum members. Sign up or log in, profile, topics,
+  notifications.
+- [Architecture](docs/architecture.md): containers, settings, admin account, OpenID Connect,
+  backup and actions.
 
-Register Discourse in the provider as a confidential client, with this redirect URI:
+## Quick start
 
-    https://<host>/auth/oidc/callback
+```sh
+add-module ghcr.io/stephdl/discourse:latest 1
+```
 
-The Settings page shows the exact URI.
-Users get a Discourse account at their first login, with the name and email given by the provider.
-Local accounts keep working, so the NS8 administrator account can always log in, even when the provider is down.
+The output of the command returns the instance name, for example `discourse1`. Then fill in the
+Settings page, or:
 
-Discourse refuses to fetch documents from private addresses.
-The module allows the host of the discovery URL, so a provider on the LAN works.
+```sh
+api-cli run module/discourse1/configure-module --data '{"host": "forum.example.org", "lets_encrypt": false, "admin_username": "admin", "admin_email": "admin@example.org", "admin_password": "Very-l0ng-Passw0rd!", "default_locale": "en", "notification_email": "", "oidc_enabled": false}'
+```
 
-## Email
+Let's Encrypt needs a valid public domain name for `host`, pointing to the node. Set
+`lets_encrypt` to `true` only then, or the certificate request fails.
 
-Discourse sends emails through the cluster smarthost, when it is configured.
-Without it, users cannot sign up nor reset their password.
-A change of the smarthost restarts the application.
+The first start runs the database migrations and builds the assets, it takes one to two minutes.
+Then open `https://forum.example.org/` and log in with the administrator account.
 
-## Backup, restore, clone
+Configure the cluster smarthost before you open the forum: without it, nobody can sign up with a
+Discourse account nor reset a password.
 
-The backup contains a dump of the database, the secrets (database password, Rails secret key, OpenID Connect secret) and the `discourse-shared` volume (uploads and Discourse own backups).
-The `discourse-shared` volume can be placed on an additional disk at install time.
-Redis holds only caches and job queues: it is not backed up.
+## Known limits
 
-Let's Encrypt is disabled after a restore or a move, because the host may not resolve publicly on the new node.
-Enable it again from the Settings page.
-
-A cloned instance keeps the host name of its source and gets no Traefik route.
-A restored instance gets no route either when another application still uses its host name.
-Set a new host name from the Settings page to make it reachable.
-A moved instance keeps its host name.
-
-## Upgrade
-
-The Discourse image runs the database migrations at startup when its version changes.
-Back up the instance before an upgrade to a new Discourse series.
-Renovate opens the image update PRs. Discourse stays on its ESR line (`YYYY.M.P` tags), and a new series is not merged automatically.
-The About page shows the Discourse version next to the module version.
-
-## Debug
-
-Show the module environment:
-
-    runagent -m discourse1 env
-
-Show the settings passed to Discourse:
-
-    runagent -m discourse1 podman exec discourse-app cat /var/www/discourse/config/discourse.conf
-
-Run a Rails console:
-
-    runagent -m discourse1 podman exec -ti -u discourse -w /var/www/discourse discourse-app bundle exec rails console
-
-Read the Rails log:
-
-    runagent -m discourse1 podman exec discourse-app tail -f /shared/log/rails/production.log
-
-## Uninstall
-
-To uninstall the instance:
-
-    remove-module --no-preserve discourse1
+- Anyone can sign up by default. Restrict it in the Discourse admin if the forum is private.
+- Saving the settings restarts Discourse. The forum is down while it starts again.
+- Let's Encrypt is turned off after a restore or a move. Turn it on again in Settings.
+- Reply by email is not set up by the module.
+- The Discourse automatic backups are off. The NS8 backup covers the forum.
 
 ## Testing
 
-Test the module using the `test-module.sh` script:
+The Robot Framework tests in [tests/](tests/) run on a NS8 node, in one of two scenarios:
 
-    ./test-module.sh <NODE_ADDR> ghcr.io/stephdl/discourse:latest
+- `install` installs the image under test on a clean node.
+- `update` installs the release of the stephdl forge, then moves it to the image under test with
+  `update-module`. It checks that Discourse answers and that the admin account survives.
 
-The tests are made using [Robot Framework](https://robotframework.org/).
+Both check the password rules, the configuration, the route through Traefik, the admin account
+and a reconfigure without password. The CI runs both scenarios. `test-module.sh` runs the
+`install` scenario:
+
+```sh
+./test-module.sh <leader address> ghcr.io/stephdl/discourse:latest
+```
 
 ## UI translation
 
-The UI is translated in English, French, Italian, German, Spanish, Portuguese, Brazilian Portuguese and Basque.
-The source file is `ui/public/i18n/en/translation.json`.
+The UI is translated in English, French, Italian, German, Spanish, Portuguese, Brazilian
+Portuguese and Basque. The source file is `ui/public/i18n/en/translation.json`.

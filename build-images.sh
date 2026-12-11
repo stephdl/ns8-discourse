@@ -16,7 +16,7 @@ repobase="${REPOBASE:-ghcr.io/nethserver}"
 reponame="discourse"
 # Node.js 25+ no longer ships Corepack, install it from npm
 # renovate: datasource=npm packageName=corepack
-corepack_version=0.36.0
+corepack_version=0.37.0
 # Discourse republishes ESR tags on rebuilds: the digest lets Renovate follow them
 discourse_image="docker.io/discourse/discourse:2026.7.6@sha256:03224e45bd979bdaf1307a6bb8df80dd8e9e9eb5cd3f4ad85d869291a35303cb"
 # discourse/postgres only publishes major tags: the digest pins the exact image

@@ -18,7 +18,7 @@ reponame="discourse"
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.37.0
 # Discourse republishes ESR tags on rebuilds: the digest lets Renovate follow them
-discourse_image="docker.io/discourse/discourse:2026.7.6@sha256:03224e45bd979bdaf1307a6bb8df80dd8e9e9eb5cd3f4ad85d869291a35303cb"
+discourse_image="docker.io/discourse/discourse:2026.7.7@sha256:7ea412cded37f8932024381596c3edc8a414ad78e5f97e55e0528fe47b74ddd8"
 # discourse/postgres only publishes major tags: the digest pins the exact image
 postgres_image="docker.io/discourse/postgres:pg18@sha256:17aafaf96ee15c89e5ca0e42aa7fc2f3baeb83f0fb5b9e3bbc5f87c2c4c7e6e5"
 redis_image="docker.io/redis:8.12.2-alpine"

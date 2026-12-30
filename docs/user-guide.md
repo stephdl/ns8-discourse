@@ -1,5 +1,7 @@
 # User guide
 
+**English** · [Français](fr/user-guide.md) · [Español](es/user-guide.md) · [Italiano](it/user-guide.md) · [Deutsch](de/user-guide.md)
+
 This guide is for the members of the forum. Your administrator gives you the address, like
 `https://forum.example.org/`, and tells you how to log in.
 

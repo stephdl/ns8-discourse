@@ -1,5 +1,7 @@
 # ns8-discourse
 
+**English** · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Deutsch](README.de.md)
+
 [Discourse](https://www.discourse.org/) community forum for [NethServer 8](https://github.com/NethServer/ns8-core).
 Members open topics, reply, follow categories and get notified by email. They log in with a
 Discourse account, or with the account of an OpenID Connect provider such as Keycloak.
@@ -70,7 +72,7 @@ Discourse account nor reset a password.
 
 ## Testing
 
-The Robot Framework tests in [tests/](tests/) run on a NS8 node, in one of two scenarios:
+The Robot Framework tests in [tests/](tests/) run on an NS8 node, in one of two scenarios:
 
 - `install` installs the image under test on a clean node.
 - `update` installs the release of the stephdl forge, then moves it to the image under test with
@@ -84,7 +86,9 @@ and a reconfigure without password. The CI runs both scenarios. `test-module.sh`
 ./test-module.sh <leader address> ghcr.io/stephdl/discourse:latest
 ```
 
-## UI translation
+## Translations
 
-The UI is translated in English, French, Italian, German, Spanish, Portuguese, Brazilian
-Portuguese and Basque. The source file is `ui/public/i18n/en/translation.json`.
+The UI is translated into English, French, Italian, German, Spanish, Portuguese, Brazilian
+Portuguese and Basque, in `ui/public/i18n/<lang>/translation.json`. This README and the pages
+of `docs/` are translated into French, Spanish, Italian and German, in `README.<lang>.md` and
+`docs/<lang>/`.

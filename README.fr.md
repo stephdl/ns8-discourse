@@ -98,7 +98,6 @@ scénarios. `test-module.sh` exécute le scénario `install` :
 
 ## Traductions
 
-L'interface est traduite en anglais, français, italien, allemand, espagnol, portugais,
-portugais du Brésil et basque, dans `ui/public/i18n/<lang>/translation.json`. Ce README et les
-pages de `docs/` sont traduits en français, espagnol, italien et allemand, dans
-`README.<lang>.md` et `docs/<lang>/`.
+L'interface est traduite en anglais, français, italien, allemand, espagnol, portugais et
+basque, dans `ui/public/i18n/<lang>/translation.json`. Ce README et les pages de `docs/` sont
+traduits en français, espagnol, italien et allemand, dans `README.<lang>.md` et `docs/<lang>/`.
